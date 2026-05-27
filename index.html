@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="車両管理">
+<meta name="theme-color" content="#0f3460">
+<title>車両管理</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f172a;--sf:#1e293b;--sf2:#273549;--ac:#3b82f6;--ac2:#60a5fa;--dg:#ef4444;--tx:#f1f5f9;--tx2:#94a3b8;--br:#334155}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overscroll-behavior:none}
+.app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,20px)}
+.hd{background:var(--sf);padding:16px 20px;padding-top:calc(16px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--br);position:sticky;top:0;z-index:100}
+.hd h1{font-size:20px;font-weight:700}.hd small{font-size:12px;color:var(--tx2)}
+.sw{padding:10px 16px;background:var(--sf);border-bottom:1px solid var(--br)}
+.sb{display:flex;align-items:center;background:var(--bg);border:1px solid var(--br);border-radius:10px;padding:10px 14px;gap:8px}
+.sb input{flex:1;background:none;border:none;outline:none;color:var(--tx);font-size:16px}
+.sb input::placeholder{color:var(--tx2)}
+.clr{background:none;border:none;color:var(--tx2);cursor:pointer;font-size:18px;line-height:1}
+.fw{padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:var(--sf);border-bottom:1px solid var(--br)}
+.fw::-webkit-scrollbar{display:none}
+.fb{background:var(--bg);border:1px solid var(--br);border-radius:20px;padding:6px 14px;color:var(--tx2);font-size:13px;white-space:nowrap;cursor:pointer}
+.fb.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.cnt{padding:8px 16px;font-size:12px;color:var(--tx2)}
+.list{flex:1;padding:8px 16px 80px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--tx2);text-align:center;gap:10px}
+.empty-ic{font-size:48px;opacity:.5}
+/* Card */
+.card{background:var(--sf);border:1px solid var(--br);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.card:active{opacity:.85}
+.cm{display:flex;align-items:center;padding:14px 16px;gap:14px;cursor:pointer}
+.tic{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.tic.car{background:#1d4ed820}.tic.truck{background:#92400e20}.tic.bike{background:#14532d20}.tic.bus{background:#58187220}.tic.other{background:#37415140}
+.ci{flex:1;min-width:0}
+.cn{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnum{font-size:13px;color:var(--ac2);margin-top:2px;font-family:'Courier New',monospace;font-weight:600}
+.ct{font-size:12px;color:var(--tx2);margin-top:2px}
+.card-thumb{width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--br)}
+.ca{display:flex;border-top:1px solid var(--br)}
+.cab{flex:1;padding:12px;border:none;background:none;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.cab:first-child{border-right:1px solid var(--br)}
+.cab.edit{color:var(--ac2)}.cab.del{color:var(--dg)}
+.cab:active{background:var(--sf2)}
+/* FAB */
+.fab{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));right:max(16px,calc(50% - 199px));width:56px;height:56px;border-radius:28px;background:var(--ac);border:none;color:#fff;font-size:26px;cursor:pointer;box-shadow:0 4px 20px rgba(59,130,246,.5);display:flex;align-items:center;justify-content:center;z-index:50}
+.fab:active{transform:scale(.92)}
+/* Sheet */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:flex-end;animation:fi .2s}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.sh{background:var(--sf);border-radius:20px 20px 0 0;width:100%;max-width:430px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));animation:su .28s cubic-bezier(.34,1.56,.64,1);max-height:92vh;overflow-y:auto}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.shdl{width:36px;height:4px;background:var(--br);border-radius:2px;margin:12px auto 0}
+.shh{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid var(--br)}
+.sht{font-size:18px;font-weight:700}
+.shc{background:var(--sf2);border:none;color:var(--tx2);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+.shb{padding:20px}
+/* Form */
+.fg{margin-bottom:16px}
+.fl{display:block;font-size:13px;color:var(--tx2);margin-bottom:6px;font-weight:500}
+.fi{width:100%;background:var(--bg);border:1px solid var(--br);border-radius:10px;padding:13px 14px;color:var(--tx);font-size:16px;outline:none}
+.fi:focus{border-color:var(--ac)}
+/* Number row with OCR */
+.num-row{display:flex;gap:8px}
+.num-row .fi{flex:1}
+.ocr-btn{background:var(--ac);border:none;color:#fff;border-radius:10px;padding:0 14px;font-size:20px;cursor:pointer;flex-shrink:0;height:50px;display:flex;align-items:center;justify-content:center}
+.ocr-btn:active{opacity:.8}
+.ocr-btn:disabled{opacity:.4;cursor:default}
+.ocr-status{font-size:12px;color:var(--tx2);margin-top:4px;min-height:16px}
+/* Type grid */
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.to{background:var(--bg);border:1px solid var(--br);border-radius:10px;padding:12px 8px;cursor:pointer;text-align:center}
+.to.sel{border-color:var(--ac);background:#3b82f615}
+.toi{font-size:24px;display:block;margin-bottom:4px}
+.tol{font-size:12px;color:var(--tx2)}
+.to.sel .tol{color:var(--ac2)}
+/* Photo upload */
+.photo-prev{position:relative;margin-top:10px}
+.photo-prev img{width:100%;max-height:200px;object-fit:cover;border-radius:10px;display:block}
+.photo-rm{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);border:none;color:#fff;border-radius:50%;width:30px;height:30px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.photo-add{width:100%;margin-top:8px;background:var(--sf2);border:1px dashed var(--br);color:var(--tx2);border-radius:10px;padding:12px;font-size:14px;cursor:pointer;text-align:center}
+.photo-add:active{background:var(--bg)}
+/* Buttons */
+.btn{width:100%;padding:15px;border-radius:12px;border:none;font-size:16px;font-weight:600;cursor:pointer}
+.btn:active{opacity:.85;transform:scale(.98)}
+.bp{background:var(--ac);color:#fff}
+.bd{background:var(--dg);color:#fff}
+.bo{background:var(--sf2);color:var(--ac2);border:1px solid var(--ac)}
+/* Detail */
+.dn{background:var(--bg);border-radius:12px;padding:16px;text-align:center;margin-bottom:16px}
+.dnt{font-size:28px;font-weight:700;color:var(--ac2);font-family:'Courier New',monospace;letter-spacing:2px}
+.dnl{font-size:12px;color:var(--tx2);margin-top:4px}
+.dr{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--br)}
+.dr:last-of-type{border-bottom:none}
+.dk{font-size:14px;color:var(--tx2)}
+.dv{font-size:15px;font-weight:500}
+.detail-img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:16px}
+.das{display:flex;gap:10px;margin-top:20px}
+.das .btn{flex:1}
+/* Confirm */
+.cov{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;animation:fi .15s}
+.cb{background:var(--sf);border-radius:16px;padding:24px;width:100%;max-width:320px;text-align:center}
+.cbic{font-size:40px;margin-bottom:12px}
+.cbt{font-size:18px;font-weight:700;margin-bottom:8px}
+.cbm{font-size:14px;color:var(--tx2);margin-bottom:20px;line-height:1.5}
+.cbb{display:flex;gap:10px}
+.cbb .btn{flex:1;padding:12px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<input type="file" id="g-ocr-file" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="g-photo-file" accept="image/*" style="display:none">
+<script>
+'use strict';
+
+// === STATE ===
+let vehicles=[], q='', pendingQ='', ft='all', sheet=null, sid=null, fd={};
+let searchTimer=null;
+
+const TYPES=[
+  {id:'car',  label:'普通車',   icon:'🚗'},
+  {id:'truck',label:'トラック', icon:'🚚'},
+  {id:'bike', label:'バイク',   icon:'🏍️'},
+  {id:'bus',  label:'バス',     icon:'🚌'},
+  {id:'other',label:'その他',   icon:'🚙'},
+];
+
+// === STORAGE ===
+function load(){
+  try{vehicles=JSON.parse(localStorage.getItem('v-data')||'[]')}catch{vehicles=[]}
+}
+function save(){
+  try{localStorage.setItem('v-data',JSON.stringify(vehicles))}
+  catch(e){alert('保存容量が不足しています。写真を削除してください。')}
+}
+
+// === HELPERS ===
+function ti(id){return TYPES.find(t=>t.id===id)||TYPES[4]}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2)}
+function fdate(iso){if(!iso)return '';const d=new Date(iso);return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function filtered(){
+  let l=[...vehicles];
+  if(ft!=='all')l=l.filter(v=>v.type===ft);
+  if(q.trim()){const lq=q.toLowerCase();l=l.filter(v=>v.name.toLowerCase().includes(lq)||v.number.toLowerCase().includes(lq)||ti(v.type).label.includes(lq))}
+  return l.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+}
+
+// === IMAGE UTILS ===
+function compressImage(file, maxPx=800, quality=0.7){
+  return new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const canvas=document.createElement('canvas');
+        let w=img.width, h=img.height;
+        if(w>maxPx||h>maxPx){
+          if(w>h){h=Math.round(h*maxPx/w);w=maxPx}
+          else{w=Math.round(w*maxPx/h);h=maxPx}
+        }
+        canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg',quality));
+      };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadTesseract(){
+  return new Promise(resolve=>{
+    if(window.Tesseract){resolve(true);return}
+    const s=document.createElement('script');
+    s.src='https://unpkg.com/tesseract.js@4/dist/tesseract.min.js';
+    s.onload=()=>resolve(true);
+    s.onerror=()=>resolve(false);
+    document.head.appendChild(s);
+  });
+}
+
+async function ocrNumber(file){
+  const loaded=await loadTesseract();
+  if(!loaded)return null;
+  try{
+    const {data:{text}}=await Tesseract.recognize(file,'jpn+eng');
+    // 数字・ひらがな・漢字・スペースのみ残す
+    return text.replace(/\n/g,' ').replace(/[^぀-ゟ゠-ヿ一-龯0-9０-９0-9\s]/g,'').replace(/\s+/g,' ').trim();
+  }catch{return null}
+}
+
+// === RENDER ===
+function render(){
+  document.getElementById('root').innerHTML=buildApp();
+  bind();
+}
+
+function buildApp(){
+  const list=filtered();
+  return `
+<div class="app">
+  <div class="hd"><h1>🚗 車両管理</h1><small>${vehicles.length}台登録済み</small></div>
+  <div class="sw"><div class="sb">
+    <span>🔍</span>
+    <input id="si" type="search" placeholder="名前・ナンバーで検索..." value="${esc(pendingQ)}" autocomplete="off" inputmode="search">
+    ${pendingQ?'<button class="clr" id="qc">✕</button>':''}
+  </div></div>
+  <div class="fw">
+    <button class="fb${ft==='all'?' on':''}" data-f="all">すべて</button>
+    ${TYPES.map(t=>`<button class="fb${ft===t.id?' on':''}" data-f="${t.id}">${t.icon} ${t.label}</button>`).join('')}
+  </div>
+  <div class="cnt">${list.length}件の車両</div>
+  <div class="list">${
+    list.length===0
+      ?`<div class="empty"><div class="empty-ic">${q||ft!=='all'?'🔍':'🚗'}</div><p>${q||ft!=='all'?'該当する車両が見つかりません':'車両が登録されていません'}</p>${!q&&ft==='all'?'<p style="font-size:13px">＋ボタンから追加してください</p>':''}</div>`
+      :list.map(cardHTML).join('')
+  }</div>
+</div>
+<button class="fab" id="fadd">＋</button>
+${sheet==='add'?addSheet():''}
+${sheet==='edit'?editSheet():''}
+${sheet==='detail'?detailSheet():''}`;
+}
+
+function cardHTML(v){
+  const t=ti(v.type);
+  return `<div class="card">
+<div class="cm" data-det="${v.id}">
+  <div class="tic ${v.type}">${t.icon}</div>
+  <div class="ci">
+    <div class="cn">${esc(v.name)}</div>
+    <div class="cnum">${esc(v.number)}</div>
+    <div class="ct">${t.label}</div>
+  </div>
+  ${v.photo?`<img src="${v.photo}" class="card-thumb">`:'<span style="color:var(--tx2)">›</span>'}
+</div>
+<div class="ca">
+  <button class="cab edit" data-edit="${v.id}">✏️ 編集</button>
+  <button class="cab del" data-del="${v.id}">🗑️ 削除</button>
+</div>
+</div>`;
+}
+
+function typeGrid(sel){
+  return `<div class="tg">${TYPES.map(t=>`<button class="to${sel===t.id?' sel':''}" data-type="${t.id}"><span class="toi">${t.icon}</span><span class="tol">${t.label}</span></button>`).join('')}</div>`;
+}
+
+function photoSection(photo){
+  return `
+${photo?`<div class="photo-prev" id="photo-prev"><img src="${photo}"><button class="photo-rm" id="rm-photo" type="button">✕</button></div>`:'<div id="photo-prev"></div>'}
+<button class="photo-add" id="photo-btn" type="button">📷 ${photo?'写真を変更':'写真を追加'}</button>`;
+}
+
+function addSheet(){
+  return sheetWrap('車両を追加',`
+<div class="fg"><label class="fl">🏷️ 車両名</label><input class="fi" id="fn" type="text" placeholder="例：田中の車" value="${esc(fd.name||'')}" maxlength="30"></div>
+<div class="fg">
+  <label class="fl">🔢 ナンバープレート</label>
+  <div class="num-row"><input class="fi" id="fnum" type="text" placeholder="例：品川 500 あ 1234" value="${esc(fd.number||'')}" maxlength="20"><button class="ocr-btn" id="ocr-btn" type="button" title="写真から読み取り">📷</button></div>
+  <div class="ocr-status" id="ocr-status"></div>
+</div>
+<div class="fg"><label class="fl">🚘 車の種類</label>${typeGrid(fd.type||'car')}</div>
+<div class="fg"><label class="fl">📝 備考・メモ</label><input class="fi" id="fm" type="text" placeholder="例：白いプリウス" value="${esc(fd.memo||'')}" maxlength="100">${photoSection(fd.photo||null)}</div>
+<button class="btn bp" id="sadd">追加する</button>`,'add');
+}
+
+function editSheet(){
+  const v=vehicles.find(v=>v.id===sid)||{};
+  return sheetWrap('車両を編集',`
+<div class="fg"><label class="fl">🏷️ 車両名</label><input class="fi" id="fn" type="text" value="${esc(v.name)}" maxlength="30"></div>
+<div class="fg">
+  <label class="fl">🔢 ナンバープレート</label>
+  <div class="num-row"><input class="fi" id="fnum" type="text" value="${esc(v.number)}" maxlength="20"><button class="ocr-btn" id="ocr-btn" type="button" title="写真から読み取り">📷</button></div>
+  <div class="ocr-status" id="ocr-status"></div>
+</div>
+<div class="fg"><label class="fl">🚘 車の種類</label>${typeGrid(fd.type||v.type)}</div>
+<div class="fg"><label class="fl">📝 備考・メモ</label><input class="fi" id="fm" type="text" value="${esc(v.memo||'')}" maxlength="100">${photoSection(fd.photo!==undefined?fd.photo:v.photo||null)}</div>
+<button class="btn bp" id="sedit">保存する</button>`,'edit');
+}
+
+function detailSheet(){
+  const v=vehicles.find(v=>v.id===sid)||{};
+  const t=ti(v.type);
+  return sheetWrap(esc(v.name),`
+${v.photo?`<img src="${v.photo}" class="detail-img">`:''}
+<div class="dn"><div class="dnt">${esc(v.number)}</div><div class="dnl">ナンバープレート</div></div>
+<div class="dr"><span class="dk">車両名</span><span class="dv">${esc(v.name)}</span></div>
+<div class="dr"><span class="dk">種類</span><span class="dv">${t.icon} ${t.label}</span></div>
+${v.memo?`<div class="dr"><span class="dk">備考</span><span class="dv">${esc(v.memo)}</span></div>`:''}
+<div class="dr"><span class="dk">登録日</span><span class="dv">${fdate(v.createdAt)}</span></div>
+<div class="das"><button class="btn bo" data-edit="${v.id}">✏️ 編集</button><button class="btn bd" data-del="${v.id}">🗑️ 削除</button></div>`,'detail');
+}
+
+function sheetWrap(title,body,id){
+  return `<div class="ov" id="ov-${id}"><div class="sh"><div class="shdl"></div><div class="shh"><span class="sht">${title}</span><button class="shc" id="shclose">✕</button></div><div class="shb">${body}</div></div></div>`;
+}
+
+// === EVENTS ===
+function bind(){
+  // Search: IME変換中は無視、確定後に600msデバウンス
+  const si=document.getElementById('si');
+  if(si){
+    let isComposing=false;
+    si.addEventListener('compositionstart',()=>{isComposing=true});
+    si.addEventListener('compositionend',e=>{
+      isComposing=false;
+      pendingQ=e.target.value;
+      clearTimeout(searchTimer);
+      if(!pendingQ){q='';render();return}
+      searchTimer=setTimeout(()=>{q=pendingQ;render()},600);
+    });
+    si.addEventListener('input',e=>{
+      pendingQ=e.target.value;
+      if(isComposing)return; // 日本語変換中は無視
+      clearTimeout(searchTimer);
+      if(!pendingQ){q='';render();return}
+      searchTimer=setTimeout(()=>{q=pendingQ;render()},600);
+    });
+  }
+  const qc=document.getElementById('qc');
+  if(qc)qc.onclick=()=>{pendingQ='';q='';clearTimeout(searchTimer);render()};
+
+  // Filter tabs
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ft=b.dataset.f;render()});
+
+  // FAB
+  document.getElementById('fadd').onclick=()=>{fd={name:'',number:'',type:'car',memo:'',photo:null};sheet='add';render()};
+
+  // Card detail
+  document.querySelectorAll('[data-det]').forEach(el=>el.onclick=()=>{sid=el.dataset.det;fd={};sheet='detail';render()});
+
+  // Edit
+  document.querySelectorAll('[data-edit]').forEach(el=>el.onclick=e=>{
+    e.stopPropagation();
+    sid=el.dataset.edit;
+    const v=vehicles.find(v=>v.id===sid)||{};
+    fd={type:v.type, photo:v.photo||null};
+    sheet='edit';render();
+  });
+
+  // Delete
+  document.querySelectorAll('[data-del]').forEach(el=>el.onclick=e=>{e.stopPropagation();confirm2(el.dataset.del)});
+
+  // Sheet close
+  const sc=document.getElementById('shclose');
+  if(sc)sc.onclick=close2;
+  const ov=document.querySelector('.ov');
+  if(ov)ov.onclick=e=>{if(e.target===ov)close2()};
+
+  // Type options
+  document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
+    fd.type=b.dataset.type;
+    document.querySelectorAll('[data-type]').forEach(x=>x.classList.toggle('sel',x.dataset.type===fd.type));
+  });
+
+  // === OCR: 写真からナンバー読み取り ===
+  const ocrBtn=document.getElementById('ocr-btn');
+  const ocrFile=document.getElementById('g-ocr-file');
+  if(ocrBtn&&ocrFile){
+    ocrBtn.onclick=()=>{
+      // reset input so same file can be selected again
+      ocrFile.value='';
+      ocrFile.click();
+    };
+    ocrFile.onchange=async()=>{
+      const file=ocrFile.files[0];
+      if(!file)return;
+      const fnumEl=document.getElementById('fnum');
+      const statusEl=document.getElementById('ocr-status');
+      const btn=document.getElementById('ocr-btn');
+      if(!fnumEl)return;
+      fnumEl.disabled=true;
+      if(btn)btn.disabled=true;
+      if(statusEl)statusEl.textContent='📡 読み取り中...（初回は数秒かかります）';
+      const result=await ocrNumber(file);
+      fnumEl.disabled=false;
+      if(btn){btn.disabled=false;}
+      if(result){
+        fnumEl.value=result;
+        if(statusEl)statusEl.textContent='✅ 読み取り完了。内容を確認してください。';
+      }else{
+        if(statusEl)statusEl.textContent='❌ 読み取れませんでした。手動で入力してください。';
+      }
+      fnumEl.focus();
+      ocrFile.value='';
+    };
+  }
+
+  // === 写真添付 ===
+  const photoBtn=document.getElementById('photo-btn');
+  const photoFile=document.getElementById('g-photo-file');
+  if(photoBtn&&photoFile){
+    photoBtn.onclick=()=>{photoFile.value='';photoFile.click()};
+    photoFile.onchange=async()=>{
+      const file=photoFile.files[0];
+      if(!file)return;
+      photoBtn.textContent='⏳ 処理中...';
+      photoBtn.disabled=true;
+      fd.photo=await compressImage(file);
+      // Update preview in-place (no full re-render to preserve form values)
+      const prev=document.getElementById('photo-prev');
+      if(prev){
+        prev.innerHTML=`<img src="${fd.photo}"><button class="photo-rm" id="rm-photo" type="button">✕</button>`;
+        document.getElementById('rm-photo').onclick=rmPhotoHandler;
+      }
+      photoBtn.textContent='📷 写真を変更';
+      photoBtn.disabled=false;
+      photoFile.value='';
+    };
+  }
+  const rmPhotoEl=document.getElementById('rm-photo');
+  if(rmPhotoEl)rmPhotoEl.onclick=rmPhotoHandler;
+
+  // === Submit Add ===
+  const sa=document.getElementById('sadd');
+  if(sa)sa.onclick=()=>{
+    const n=document.getElementById('fn').value.trim();
+    const num=document.getElementById('fnum').value.trim();
+    const m=document.getElementById('fm').value.trim();
+    if(!n){alert('車両名を入力してください');return}
+    if(!num){alert('ナンバープレートを入力してください');return}
+    vehicles.push({id:uid(),name:n,number:num,type:fd.type||'car',memo:m,photo:fd.photo||null,createdAt:new Date().toISOString()});
+    save();sheet=null;render();
+  };
+
+  // === Submit Edit ===
+  const se=document.getElementById('sedit');
+  if(se)se.onclick=()=>{
+    const n=document.getElementById('fn').value.trim();
+    const num=document.getElementById('fnum').value.trim();
+    const m=document.getElementById('fm').value.trim();
+    if(!n){alert('車両名を入力してください');return}
+    if(!num){alert('ナンバープレートを入力してください');return}
+    const v=vehicles.find(v=>v.id===sid);
+    if(v){v.name=n;v.number=num;v.type=fd.type||v.type;v.memo=m;v.photo=fd.photo!==undefined?fd.photo:v.photo||null;save()}
+    sheet=null;render();
+  };
+}
+
+function rmPhotoHandler(){
+  fd.photo=null;
+  const prev=document.getElementById('photo-prev');
+  if(prev)prev.innerHTML='';
+  const btn=document.getElementById('photo-btn');
+  if(btn)btn.textContent='📷 写真を追加';
+}
+
+function close2(){sheet=null;sid=null;render()}
+
+function confirm2(id){
+  const v=vehicles.find(v=>v.id===id)||{};
+  const el=document.createElement('div');
+  el.className='cov';
+  el.innerHTML=`<div class="cb"><div class="cbic">⚠️</div><div class="cbt">削除の確認</div><div class="cbm">「${esc(v.name)}」を削除しますか？<br>この操作は元に戻せません。</div><div class="cbb"><button class="btn bo" id="cc">キャンセル</button><button class="btn bd" id="co">削除する</button></div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('#cc').onclick=()=>el.remove();
+  el.querySelector('#co').onclick=()=>{vehicles=vehicles.filter(v=>v.id!==id);save();el.remove();sheet=null;sid=null;render()};
+}
+
+// === INIT ===
+load();
+render();
+</script>
+</body>
+</html>
